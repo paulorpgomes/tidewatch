@@ -24,3 +24,17 @@ export interface SessionInfo {
   /** "working": a command/agent is producing output. "idle": waiting for you. */
   status: 'idle' | 'working'
 }
+
+export interface UsageWindow {
+  /** 0-100, as reported by Claude Code. */
+  usedPercentage: number
+  /** Epoch milliseconds when the window resets. */
+  resetsAt: number
+}
+
+export interface UsageSnapshot {
+  fiveHour?: UsageWindow
+  sevenDay?: UsageWindow
+  /** When Claude Code last wrote the data (epoch ms). */
+  updatedAt: number
+}

@@ -1,8 +1,12 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { PtyManager } from './pty-manager'
+import { UsageService } from './usage-service'
 import type { CreateSessionRequest } from '../shared/types'
 
-export function registerIpc(getWindow: () => BrowserWindow | null): PtyManager {
+export function registerIpc(getWindow: () => BrowserWindow | null): {
+  ptys: PtyManager
+  usage: UsageService
+} {
   const send = (channel: string, ...args: unknown[]): void => {
     const win = getWindow()
     if (win && !win.isDestroyed()) win.webContents.send(channel, ...args)
@@ -21,5 +25,9 @@ export function registerIpc(getWindow: () => BrowserWindow | null): PtyManager {
   )
   ipcMain.on('pty:kill', (_e, id: string) => manager.kill(id))
 
-  return manager
+  const usage = new UsageService((u) => send('usage:update', u))
+  ipcMain.handle('usage:get', () => usage.get())
+  ipcMain.handle('usage:refresh', () => usage.refresh())
+
+  return { ptys: manager, usage }
 }

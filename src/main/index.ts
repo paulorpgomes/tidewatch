@@ -4,9 +4,11 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
 import type { PtyManager } from './pty-manager'
+import type { UsageService } from './usage-service'
 
 let mainWindow: BrowserWindow | null = null
 let ptyManager: PtyManager | null = null
+let usageService: UsageService | null = null
 
 function createWindow(): void {
   // Create the browser window.
@@ -60,7 +62,9 @@ app.whenReady().then(() => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  ptyManager = registerIpc(() => mainWindow)
+  const services = registerIpc(() => mainWindow)
+  ptyManager = services.ptys
+  usageService = services.usage
 
   createWindow()
 
@@ -80,7 +84,10 @@ app.on('window-all-closed', () => {
   }
 })
 
-app.on('before-quit', () => ptyManager?.killAll())
+app.on('before-quit', () => {
+  ptyManager?.killAll()
+  usageService?.close()
+})
 
 // In this file you can include the rest of your app's specific main process
 // code. You can also put them in separate files and require them here.

@@ -1,5 +1,6 @@
 import { AGENT_LABELS, type AgentKind } from '../../../shared/types'
 import type { Session } from '../App'
+import UsageFooter from './UsageFooter'
 import claudeIcon from '../assets/agents/claude.svg'
 import codexIcon from '../assets/agents/codex.svg'
 import geminiIcon from '../assets/agents/gemini.svg'
@@ -89,6 +90,7 @@ export default function Sidebar({
         })}
       </div>
       <div className="sidebar-footer">
+        <UsageFooter />
         <button className="btn" onClick={onNew}>
           + Novo terminal
         </button>

@@ -1,10 +1,19 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { homedir } from 'os'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { CreateSessionRequest, SessionInfo } from '../shared/types'
+import type { CreateSessionRequest, SessionInfo, UsageSnapshot } from '../shared/types'
 
 const api = {
   homeDir: homedir(),
+  usage: {
+    get: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:get'),
+    refresh: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:refresh'),
+    onUpdate: (cb: (u: UsageSnapshot) => void): (() => void) => {
+      const h = (_: unknown, u: UsageSnapshot): void => cb(u)
+      ipcRenderer.on('usage:update', h)
+      return () => ipcRenderer.removeListener('usage:update', h)
+    }
+  },
   pty: {
     create: (req: CreateSessionRequest): Promise<string> => ipcRenderer.invoke('pty:create', req),
     write: (id: string, data: string): void => ipcRenderer.send('pty:write', id, data),
