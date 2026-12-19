@@ -30,14 +30,15 @@ dmg:
   artifactName: ${name}-${version}.${ext}
 linux:
   target:
-    - AppImage
-    - snap
     - deb
-  maintainer: electronjs.org
-  category: Utility
+  maintainer: Paulo Ricardo <paulorpgomes@users.noreply.github.com>
+  category: Development
+  syncDesktopName: true
+  desktop:
+    entry:
+      Name: Tidewatch
+      StartupWMClass: tidewatch
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates
+publish: null

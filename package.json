@@ -1,10 +1,11 @@
 {
   "name": "tidewatch",
-  "version": "1.0.0",
-  "description": "An Electron application with React and TypeScript",
+  "version": "0.1.0",
+  "description": "Terminal manager for AI coding agents with Claude usage tracking",
   "main": "./out/main/index.js",
-  "author": "example.com",
-  "homepage": "https://electron-vite.org",
+  "desktopName": "tidewatch.desktop",
+  "author": "Paulo Ricardo <paulorpgomes@users.noreply.github.com>",
+  "homepage": "https://github.com/paulorpgomes/tidewatch",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
