@@ -10,7 +10,7 @@ import {
   formatResetAt,
   usageHint,
   type Pace
-} from '../lib/usage'
+} from '../../../shared/usage'
 
 const COLLAPSED_KEY = 'tidewatch.usageCollapsed'
 /** Data only moves while Claude Code is running; mention its age once it gets old. */

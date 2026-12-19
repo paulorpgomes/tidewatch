@@ -3,18 +3,22 @@ import { statSync } from 'fs'
 import { homedir } from 'os'
 import { randomUUID } from 'crypto'
 import type { CreateSessionRequest, SessionInfo } from '../shared/types'
+import { ActivityTracker, type Stopped } from './activity-tracker'
 import { claudeModelFor, snapshot } from './session-monitor'
 
 interface Callbacks {
   onData: (id: string, data: string) => void
   onExit: (id: string, exitCode: number) => void
   onInfo: (id: string, info: SessionInfo) => void
+  /** An agent went quiet after a stretch of work: it finished or is waiting for the user. */
+  onStopped: (session: Stopped & { id: string; cwd?: string; title?: string }) => void
 }
 
 interface Entry {
   pty: IPty
   lastDataAt: number
   lastInfo?: string
+  title?: string
 }
 
 /** An agent counts as "working" if it printed something in the last few ms. */
@@ -34,6 +38,7 @@ function resolveCwd(cwd?: string): string {
 
 export class PtyManager {
   private ptys = new Map<string, Entry>()
+  private activity = new ActivityTracker()
   private timer: NodeJS.Timeout
 
   constructor(private cb: Callbacks) {
@@ -58,6 +63,8 @@ export class PtyManager {
         entry.lastInfo = key
         this.cb.onInfo(id, info)
       }
+      const stopped = this.activity.sample(id, info.agent, info.status === 'working', now)
+      if (stopped) this.cb.onStopped({ ...stopped, id, cwd: info.cwd, title: entry.title })
     }
   }
 
@@ -81,6 +88,7 @@ export class PtyManager {
     })
     pty.onExit(({ exitCode }) => {
       this.ptys.delete(id)
+      this.activity.forget(id)
       this.cb.onExit(id, exitCode)
     })
     this.ptys.set(id, entry)
@@ -88,7 +96,13 @@ export class PtyManager {
   }
 
   write(id: string, data: string): void {
+    this.activity.input(id, data, Date.now())
     this.ptys.get(id)?.pty.write(data)
+  }
+
+  setTitle(id: string, title: string): void {
+    const entry = this.ptys.get(id)
+    if (entry) entry.title = title
   }
 
   resize(id: string, cols: number, rows: number): void {
@@ -103,6 +117,7 @@ export class PtyManager {
   kill(id: string): void {
     this.ptys.get(id)?.pty.kill()
     this.ptys.delete(id)
+    this.activity.forget(id)
   }
 
   killAll(): void {

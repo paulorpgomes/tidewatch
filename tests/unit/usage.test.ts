@@ -7,7 +7,7 @@ import {
   formatRemaining,
   formatResetAt,
   usageHint
-} from '../../src/renderer/src/lib/usage'
+} from '../../src/shared/usage'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR

@@ -29,6 +29,7 @@ const api = {
     write: (id: string, data: string): void => ipcRenderer.send('pty:write', id, data),
     resize: (id: string, cols: number, rows: number): void =>
       ipcRenderer.send('pty:resize', id, cols, rows),
+    setTitle: (id: string, title: string): void => ipcRenderer.send('pty:title', id, title),
     kill: (id: string): void => ipcRenderer.send('pty:kill', id),
     onData: (cb: (id: string, data: string) => void): (() => void) => {
       const h = (_: unknown, id: string, data: string): void => cb(id, data)
@@ -39,6 +40,16 @@ const api = {
       const h = (_: unknown, id: string, info: SessionInfo): void => cb(id, info)
       ipcRenderer.on('pty:info', h)
       return () => ipcRenderer.removeListener('pty:info', h)
+    },
+    onStopped: (cb: (id: string) => void): (() => void) => {
+      const h = (_: unknown, id: string): void => cb(id)
+      ipcRenderer.on('pty:stopped', h)
+      return () => ipcRenderer.removeListener('pty:stopped', h)
+    },
+    onActivate: (cb: (id: string) => void): (() => void) => {
+      const h = (_: unknown, id: string): void => cb(id)
+      ipcRenderer.on('session:activate', h)
+      return () => ipcRenderer.removeListener('session:activate', h)
     },
     onExit: (cb: (id: string, code: number) => void): (() => void) => {
       const h = (_: unknown, id: string, code: number): void => cb(id, code)

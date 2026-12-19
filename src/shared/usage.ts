@@ -1,4 +1,4 @@
-import type { UsageWindow } from '../../../shared/types'
+import type { UsageWindow } from './types'
 
 export const FIVE_HOUR_MS = 5 * 60 * 60 * 1000
 export const SEVEN_DAY_MS = 7 * 24 * 60 * 60 * 1000

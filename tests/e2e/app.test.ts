@@ -19,7 +19,11 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'tidewatch-e2e-'))
   mkdirSync(join(home, '.claude'))
 })
-afterEach(async () => {
+afterEach(async ({ task }) => {
+  if (task.result?.state === 'fail') {
+    const page = app?.windows()[0]
+    console.log(`Screen when "${task.name}" failed:\n${await page?.locator('body').innerText()}`)
+  }
   await app?.close()
   app = undefined
   rmSync(home, { recursive: true, force: true, maxRetries: 5 })
@@ -35,7 +39,14 @@ async function launch(): Promise<Page> {
   app = await _electron.launch({
     executablePath: packaged ? resolve(packaged) : electron,
     // Ubuntu only grants the sandbox to the copy installed in /opt.
-    args: [...(packaged ? [] : ['.']), '--no-sandbox', `--user-data-dir=${join(home, 'data')}`],
+    // Headless keeps the windows off the developer's desktop, away from real keys and clicks.
+    args: [
+      ...(packaged ? [] : ['.']),
+      '--no-sandbox',
+      '--ozone-platform=headless',
+      '--ozone-override-screen-size=1600,1000', // it defaults to 1x1, where nothing is clickable
+      `--user-data-dir=${join(home, 'data')}`
+    ],
     env
   })
   const page = await app.firstWindow()
@@ -63,23 +74,91 @@ it('runs commands in a terminal and follows its folder', async () => {
   await page.locator('.session').waitFor({ state: 'detached' })
 })
 
+/** Stand-in for the CLI: sets the title, prints until ~/stop exists, then waits for input. */
+function fakeClaude(): void {
+  const path = join(home, 'claude')
+  writeFileSync(
+    path,
+    `#!/bin/bash
+printf '\\033]0;✳ Arrumando o login\\007'
+while [ ! -e "$HOME/stop" ]; do echo trabalhando; sleep 0.05; done
+read -r
+`
+  )
+  chmodSync(path, 0o755)
+}
+
+/** Records notifications instead of showing them, and controls whether we look focused. */
+async function captureNotifications(focused: boolean): Promise<{
+  shown: () => Promise<{ title: string; body: string }[]>
+  click: () => Promise<void>
+}> {
+  await app!.evaluate(({ BrowserWindow, Notification }, focused) => {
+    const log: Electron.Notification[] = []
+    Object.assign(globalThis, { notifications: log })
+    BrowserWindow.prototype.isFocused = () => focused
+    Notification.isSupported = () => true
+    Notification.prototype.show = function () {
+      log.push(this)
+    }
+  }, focused)
+  const list = 'notifications' as keyof typeof globalThis
+  return {
+    shown: () =>
+      app!.evaluate(
+        (_, list) =>
+          (globalThis[list] as Electron.Notification[]).map(({ title, body }) => ({ title, body })),
+        list
+      ),
+    click: () =>
+      app!.evaluate((_, list) => {
+        ;(globalThis[list] as Electron.Notification[])[0].emit('click')
+      }, list)
+  }
+}
+
+/** Runs the main process clock 10x faster, so a minute of work takes 6 seconds. */
+const speedUpClock = (): Promise<void> =>
+  app!.evaluate(() => {
+    const real = Date.now.bind(Date)
+    const start = real()
+    Date.now = () => start + (real() - start) * 10
+  })
+
+it.each([
+  { focused: false, expected: [{ title: 'Claude Code parou em ~', body: 'Arrumando o login' }] },
+  { focused: true, expected: [] }
+])('marks a tab whose agent stopped (window focused: $focused)', async ({ focused, expected }) => {
+  fakeClaude()
+  const page = await launch()
+  const { shown, click } = await captureNotifications(focused)
+  await speedUpClock()
+  const run = await openTerminal(page)
+  await run('~/claude')
+  await page.locator('.session .spinner').waitFor()
+  await page.getByRole('button', { name: '+ Novo terminal' }).click()
+  await page.locator('.session').nth(1).waitFor()
+  const clock = (): Promise<number> => app!.evaluate(() => Date.now())
+  const minuteLater = (await clock()) + 62_000
+  await expect.poll(clock, { timeout: 15_000 }).toBeGreaterThan(minuteLater)
+  expect(await shown()).toEqual([])
+  writeFileSync(join(home, 'stop'), '')
+
+  await page.locator('.session .attention').waitFor()
+  expect(await shown()).toEqual(expected)
+  if (focused) await page.locator('.session').first().click()
+  else await click()
+  await page.locator('.session.active', { hasText: 'Claude Code' }).waitFor()
+  await page.locator('.session .attention').waitFor({ state: 'detached' })
+})
+
 it('shows agent, model, task and activity of a running Claude', async () => {
   const project = join(home, 'meu_app')
   mkdirSync(project)
   const logs = join(home, '.claude/projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
   mkdirSync(logs, { recursive: true })
   writeFileSync(join(logs, 's.jsonl'), '{"message":{"model":"claude-opus-5-5"}}')
-  // Stand-in for the CLI: sets the title, prints until told to stop, then waits for input.
-  const fake = join(home, 'claude')
-  writeFileSync(
-    fake,
-    `#!/bin/bash
-printf '\\033]0;✳ Arrumando o login\\007'
-while [ ! -e "$HOME/stop" ]; do echo trabalhando; sleep 0.2; done
-read -r
-`
-  )
-  chmodSync(fake, 0o755)
+  fakeClaude()
 
   const page = await launch()
   const run = await openTerminal(page)
@@ -99,6 +178,7 @@ it('asks before wrapping another statusLine, then updates usage live', async () 
   await page.getByText('Sem dados recentes').waitFor()
   expect(readFileSync(settings, 'utf8')).toContain('tidewatch/statusline.sh')
 
+  const notifications = await captureNotifications(false)
   const inHours = (h: number): number => Math.floor(Date.now() / 1000) + h * 3600
   writeFileSync(
     join(home, '.config/tidewatch/statusline-input.json'),
@@ -111,6 +191,7 @@ it('asks before wrapping another statusLine, then updates usage live', async () 
   )
   await page.locator('.usage-head', { hasText: '33%' }).waitFor()
   await page.getByText('Ainda dá para usar 84%').waitFor()
+  expect(await notifications.shown()).toMatchObject([{ title: 'Ainda dá para usar 84% da semana' }])
   await page.locator('.usage-head').click()
   await page.locator('.meter').first().waitFor({ state: 'detached' })
 })

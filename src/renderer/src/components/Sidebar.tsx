@@ -1,4 +1,5 @@
 import { AGENT_LABELS, type AgentKind } from '../../../shared/types'
+import { folderName, taskSummary } from '../../../shared/session-label'
 import type { Session } from '../App'
 import UsageFooter from './UsageFooter'
 import claudeIcon from '../assets/agents/claude.svg'
@@ -23,21 +24,6 @@ const AGENT_ICON: Record<Exclude<AgentKind, 'shell'>, string> = {
   opencode: opencodeIcon,
   gemini: geminiIcon,
   grok: grokIcon
-}
-
-const folderName = (cwd?: string): string => {
-  if (!cwd) return '…'
-  if (cwd === window.api.homeDir) return '~'
-  return cwd === '/' ? '/' : cwd.split('/').filter(Boolean).pop() || cwd
-}
-
-/** Strips the spinner/status glyph agents prepend to the title and drops generic titles. */
-function taskSummary(agent: AgentKind, rawTitle?: string): string | undefined {
-  // Plain shells put "user@host: dir" in the title; the folder is already shown.
-  if (agent === 'shell' || !rawTitle) return undefined
-  const clean = rawTitle.replace(/^[^\p{L}\p{N}]+/u, '').trim()
-  const generic = [AGENT_LABELS[agent], agent].map((x) => x.toLowerCase())
-  return clean && !generic.includes(clean.toLowerCase()) ? clean : undefined
 }
 
 export default function Sidebar({
@@ -72,9 +58,12 @@ export default function Sidebar({
               </span>
               <div className="meta">
                 <div className="title">{title}</div>
-                <div className="sub">{summary ?? folderName(s.info?.cwd)}</div>
+                <div className="sub">{summary ?? folderName(s.info?.cwd, window.api.homeDir)}</div>
               </div>
               {working && <span className="spinner" title="Rodando" />}
+              {!working && s.attention && s.id !== activeId && (
+                <span className="attention" title="Parou enquanto você estava em outra aba" />
+              )}
               <button
                 className="close"
                 title="Fechar"

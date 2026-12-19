@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SessionInfo } from '../../shared/types'
 import Sidebar from './components/Sidebar'
 import Resizer from './components/Resizer'
@@ -10,6 +10,8 @@ export interface Session {
   info?: SessionInfo
   /** Raw terminal title (OSC 0/2) last set by the program running in the pty. */
   title?: string
+  /** Its agent stopped while another tab was open. */
+  attention?: boolean
 }
 
 const SIDEBAR_KEY = 'tidewatch.sidebarWidth'
@@ -48,7 +50,30 @@ function App(): React.JSX.Element {
     []
   )
 
+  const activeRef = useRef(activeId)
+  useEffect(() => {
+    activeRef.current = activeId
+  }, [activeId])
+
+  const select = useCallback((id: string) => {
+    setActiveId(id)
+    setSessions((list) => list.map((s) => (s.id === id ? { ...s, attention: false } : s)))
+  }, [])
+
+  useEffect(() => {
+    const offStopped = window.api.pty.onStopped((id) => {
+      if (id === activeRef.current) return
+      setSessions((list) => list.map((s) => (s.id === id ? { ...s, attention: true } : s)))
+    })
+    const offActivate = window.api.pty.onActivate(select)
+    return () => {
+      offStopped()
+      offActivate()
+    }
+  }, [select])
+
   const setTitle = useCallback((id: string, title: string) => {
+    window.api.pty.setTitle(id, title)
     setSessions((list) => list.map((s) => (s.id === id ? { ...s, title } : s)))
   }, [])
 
@@ -75,7 +100,7 @@ function App(): React.JSX.Element {
         width={sidebarWidth}
         sessions={sessions}
         activeId={activeId}
-        onSelect={setActiveId}
+        onSelect={select}
         onClose={close}
         onNew={create}
       />

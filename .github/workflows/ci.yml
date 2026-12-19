@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - run: npm run build:linux
       - name: End-to-end tests on the packaged app
-        run: xvfb-run -a npm run test:e2e
+        run: npm run test:e2e
         env:
           TIDEWATCH_BIN: dist/linux-unpacked/tidewatch
       - uses: actions/upload-artifact@v7
