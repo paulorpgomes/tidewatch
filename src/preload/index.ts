@@ -35,6 +35,7 @@ const api = {
     resize: (id: string, cols: number, rows: number): void =>
       ipcRenderer.send('pty:resize', id, cols, rows),
     setTitle: (id: string, title: string): void => ipcRenderer.send('pty:title', id, title),
+    confirmClose: (id: string): Promise<boolean> => ipcRenderer.invoke('pty:confirmClose', id),
     kill: (id: string): void => ipcRenderer.send('pty:kill', id),
     onData: (cb: (id: string, data: string) => void): (() => void) => {
       const h = (_: unknown, id: string, data: string): void => cb(id, data)

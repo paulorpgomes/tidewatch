@@ -30,11 +30,14 @@ sudo apt install ./tidewatch_*_amd64.deb
 
 | Keys                            | Action                |
 | ------------------------------- | --------------------- |
-| `Ctrl+Shift+T`                  | New terminal          |
-| `Ctrl+Shift+W`                  | Close terminal        |
+| `Ctrl+T`                        | New terminal          |
+| `Ctrl+W`                        | Close terminal        |
 | `Ctrl+Tab` / `Ctrl+Shift+Tab`   | Next / previous       |
 | `Alt+1` … `Alt+9`               | Go to terminal 1 to 9 |
 | `Ctrl+Shift+C` / `Ctrl+Shift+V` | Copy / paste          |
+
+`Ctrl+W` asks first if something is still running. It replaces the shell's "delete word"; use
+`Alt+Backspace` for that.
 
 ## How usage tracking works
 

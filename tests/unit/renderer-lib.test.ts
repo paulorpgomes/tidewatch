@@ -15,6 +15,8 @@ describe('matchShortcut', () => {
   }
 
   it.each([
+    ['Ctrl+t', { type: 'new' }],
+    ['Ctrl+w', { type: 'close' }],
     ['Ctrl+Shift+T', { type: 'new' }],
     ['Ctrl+Shift+W', { type: 'close' }],
     ['Ctrl+Tab', { type: 'cycle', step: 1 }],
@@ -22,7 +24,7 @@ describe('matchShortcut', () => {
     ['Alt+3', { type: 'go', index: 2 }]
   ])('maps %s', (combo, action) => expect(match(combo)).toEqual(action))
 
-  it.each(['Ctrl+w', 'Ctrl+t', 'Ctrl+r', 'Ctrl+c', 'Tab', 'Shift+Tab', '3', 'Alt+b', 'Super+Tab'])(
+  it.each(['Ctrl+r', 'Ctrl+c', 'Tab', 'Shift+Tab', '3', 'Alt+b', 'Super+Tab'])(
     'leaves %s to the terminal',
     (combo) => expect(match(combo)).toBeNull()
   )

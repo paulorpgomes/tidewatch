@@ -1,9 +1,9 @@
-import { app, dialog, shell, BrowserWindow, Menu, powerMonitor } from 'electron'
+import { app, shell, BrowserWindow, Menu, powerMonitor } from 'electron'
 import { homedir } from 'os'
 import { join } from 'path'
 import { electronApp, is } from '@electron-toolkit/utils'
-import { folderName } from '../shared/session-label'
 import icon from '../../resources/icon.png?asset'
+import { confirmClose } from './confirm-close'
 import { registerIpc } from './ipc'
 import type { PtyManager } from './pty-manager'
 import type { UsageService } from './usage-service'
@@ -40,7 +40,11 @@ function createWindow(): void {
     event.preventDefault()
     if (asking) return
     asking = true
-    closeAllowed = await confirmClose(win).finally(() => (asking = false))
+    closeAllowed = await confirmClose(
+      win,
+      'Fechar o Tidewatch?',
+      ptyManager?.running() ?? []
+    ).finally(() => (asking = false))
     if (closeAllowed) win.close()
   })
 
@@ -69,23 +73,6 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
-}
-
-/** Resolves to true when nothing is running or the user agrees to lose it. */
-async function confirmClose(win: BrowserWindow): Promise<boolean> {
-  const running = ptyManager?.running() ?? []
-  if (!running.length) return true
-  const { response } = await dialog.showMessageBox(win, {
-    type: 'warning',
-    message: 'Fechar o Tidewatch?',
-    detail: `Ainda em execução, e será encerrado:\n${running
-      .map(({ name, cwd }) => `• ${name} em ${folderName(cwd, homedir())}`)
-      .join('\n')}`,
-    buttons: ['Cancelar', 'Fechar'],
-    defaultId: 0,
-    cancelId: 0
-  })
-  return response === 1
 }
 
 /** Set once closing was confirmed, or when the system is shutting us down. */

@@ -86,10 +86,6 @@ it('leaves shell keys to the shell', async () => {
   const page = await launch()
   expect(await app!.evaluate(({ Menu }) => Menu.getApplicationMenu())).toBeNull()
   await openTerminal(page)
-  await page.keyboard.type('echo apaga-isto')
-  await terminalWith(page, 'apaga-isto')
-  await press('W', 'control')
-  await expect.poll(() => page.locator('.xterm-rows').innerText()).not.toContain('apaga-isto')
   await press('R', 'control')
   await terminalWith(page, 'reverse-i-search')
 })
@@ -115,7 +111,7 @@ it('switches tabs from the keyboard', async () => {
   const active = (index: number): Promise<void> =>
     page.locator(`.session:nth-child(${index + 1}).active`).waitFor()
   for (const i of [0, 1, 2]) {
-    await press('T', 'control', 'shift')
+    await press('T', 'control')
     await active(i)
   }
   await press('Tab', 'control')
@@ -124,9 +120,25 @@ it('switches tabs from the keyboard', async () => {
   await active(2)
   await press('2', 'alt')
   await active(1)
-  await press('W', 'control', 'shift')
+  await press('W', 'control')
   await active(0)
   expect(await page.locator('.session').count()).toBe(2)
+
+  // With more tabs than fit, the active one stays in view.
+  for (let i = 2; i < 16; i++) {
+    await press('T', 'control')
+    await active(i)
+  }
+  const visible = (): Promise<boolean> =>
+    page.locator('.session.active').evaluate((el) => {
+      const list = el.parentElement!.getBoundingClientRect()
+      const tab = el.getBoundingClientRect()
+      return tab.top >= list.top && tab.bottom <= list.bottom
+    })
+  await expect.poll(visible).toBe(true)
+  await press('1', 'alt')
+  await active(0)
+  await expect.poll(visible).toBe(true)
 })
 
 it('reopens tabs in their folders', async () => {
@@ -134,7 +146,7 @@ it('reopens tabs in their folders', async () => {
   mkdirSync(join(home, 'web'))
   let page = await launch()
   for (const [i, folder] of ['api', 'web'].entries()) {
-    await press('T', 'control', 'shift')
+    await press('T', 'control')
     await page.locator(`.session:nth-child(${i + 1}).active`).waitFor()
     await terminalWith(page, '$')
     await page.keyboard.type(`cd ~/${folder}`)
@@ -155,7 +167,7 @@ it('reopens tabs in their folders', async () => {
   await terminalWith(page, join(home, 'api'))
 })
 
-it('asks before closing only while something is running', async () => {
+it('asks before closing the window or a tab only while something is running', async () => {
   const page = await launch()
   await app!.evaluate(({ dialog }) => {
     const asked: string[] = []
@@ -175,6 +187,9 @@ it('asks before closing only while something is running', async () => {
   await page.locator('.session .spinner').waitFor()
   await closeWindow()
   await expect.poll(asked).toEqual([expect.stringContaining('• sleep em ~')])
+  await press('W', 'control')
+  await expect.poll(asked).toHaveLength(2)
+  expect(await page.locator('.session').count()).toBe(1)
   await page.keyboard.press('Control+c')
   await page.locator('.session .spinner').waitFor({ state: 'detached' })
 

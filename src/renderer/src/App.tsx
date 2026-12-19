@@ -131,6 +131,18 @@ function App(): React.JSX.Element {
     })
   }, [])
 
+  // Ctrl+W deletes a word in most shells, so a slip must not kill a running agent.
+  const asking = useRef(false)
+  const closeFromKeyboard = useCallback(
+    async (id: string) => {
+      if (asking.current) return
+      asking.current = true
+      const ok = await window.api.pty.confirmClose(id).finally(() => (asking.current = false))
+      if (ok) close(id)
+    },
+    [close]
+  )
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const shortcut = matchShortcut(e)
@@ -138,9 +150,10 @@ function App(): React.JSX.Element {
       // Capture phase: keep the key from also reaching the terminal.
       e.preventDefault()
       e.stopPropagation()
-      if (shortcut.type === 'new') create()
-      else if (shortcut.type === 'close') {
-        if (activeId) close(activeId)
+      if (shortcut.type === 'new') {
+        if (!e.repeat) create()
+      } else if (shortcut.type === 'close') {
+        if (activeId && !e.repeat) closeFromKeyboard(activeId)
       } else if (sessions.length) {
         const current = sessions.findIndex((s) => s.id === activeId)
         const index =
@@ -152,7 +165,7 @@ function App(): React.JSX.Element {
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [sessions, activeId, create, close, select])
+  }, [sessions, activeId, create, closeFromKeyboard, select])
 
   return (
     <div className="app">

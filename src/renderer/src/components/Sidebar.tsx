@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { AGENT_LABELS, type AgentKind } from '../../../shared/types'
 import { folderName, taskSummary } from '../../../shared/session-label'
 import type { Session } from '../App'
@@ -34,9 +35,14 @@ export default function Sidebar({
   onClose,
   onNew
 }: Props): React.JSX.Element {
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    listRef.current?.querySelector('.active')?.scrollIntoView({ block: 'nearest' })
+  }, [activeId])
+
   return (
     <aside className="sidebar" style={{ width }}>
-      <div className="sidebar-list">
+      <div className="sidebar-list" ref={listRef}>
         {sessions.map((s) => {
           const agent = s.info?.agent ?? 'shell'
           const title = [AGENT_LABELS[agent], s.info?.model].filter(Boolean).join(' · ')
@@ -85,7 +91,7 @@ export default function Sidebar({
       </div>
       <div className="sidebar-footer">
         <UsageFooter />
-        <button className="btn" onClick={onNew} title="Ctrl+Shift+T">
+        <button className="btn" onClick={onNew} title="Ctrl+T">
           + Novo terminal
         </button>
       </div>

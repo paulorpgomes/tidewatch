@@ -4,6 +4,7 @@ import { homedir } from 'os'
 import { randomUUID } from 'crypto'
 import { AGENT_LABELS, type CreateSessionRequest, type SessionInfo } from '../shared/types'
 import { ActivityTracker, type Stopped } from './activity-tracker'
+import type { Running } from './confirm-close'
 import { claudeModelFor, processName, snapshot } from './session-monitor'
 
 interface Callbacks {
@@ -107,9 +108,10 @@ export class PtyManager {
     if (missed) this.cb.onData(id, missed)
   }
 
-  /** Programs running in the terminals, which closing the app would kill. */
-  running(): { name: string; cwd?: string }[] {
-    return [...this.ptys.values()].flatMap(({ pty }) => {
+  /** Programs running in one terminal, or in all of them, which closing would kill. */
+  running(id?: string): Running[] {
+    return [...this.ptys].flatMap(([key, { pty }]) => {
+      if (id !== undefined && key !== id) return []
       const { fgPid, agent, cwd } = snapshot(pty.pid)
       if (fgPid === null || fgPid === pty.pid) return []
       return [{ name: agent === 'shell' ? (processName(fgPid) ?? '?') : AGENT_LABELS[agent], cwd }]

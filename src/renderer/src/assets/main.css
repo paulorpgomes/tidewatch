@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   --bg: #0d1117;
   --bg-side: #11161d;
   --bg-hover: #1a212b;
@@ -27,7 +28,14 @@ body {
   display: flex;
   flex-direction: column;
 }
-.sidebar-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.sidebar-list { flex: 1; overflow-y: auto; scrollbar-gutter: stable; scroll-padding: 8px; padding: 8px 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
+/* As wide as the list's padding, so tabs don't move when it appears. */
+.sidebar-list::-webkit-scrollbar { width: 8px; }
+.sidebar-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background-clip: content-box; background-color: var(--thumb); }
+/* Through a variable: Chromium doesn't repaint the thumb for `.sidebar-list:hover::-webkit-scrollbar-thumb`. */
+.sidebar-list { --thumb: transparent; }
+.sidebar-list:hover { --thumb: #3a4452; }
+.sidebar-list::-webkit-scrollbar-thumb:hover, .sidebar-list::-webkit-scrollbar-thumb:active { background-color: #566273; }
 .sidebar-footer { padding: 8px; border-top: 1px solid var(--border); }
 
 .session {

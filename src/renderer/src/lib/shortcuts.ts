@@ -6,14 +6,17 @@ export type Shortcut =
 
 type Key = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>
 
-/** Same keys as GNOME Terminal. Plain Ctrl+letter is left alone: it belongs to the shell. */
+/**
+ * Ctrl+T and Ctrl+W work as in a browser, at the cost of the shell's own use of them; Shift is
+ * accepted too, as in GNOME Terminal. Every other Ctrl+letter is left to the shell.
+ */
 export function matchShortcut(e: Key): Shortcut | null {
   if (e.metaKey) return null
   const key = e.key.toLowerCase()
   if (e.ctrlKey && !e.altKey) {
     if (key === 'tab') return { type: 'cycle', step: e.shiftKey ? -1 : 1 }
-    if (e.shiftKey && key === 't') return { type: 'new' }
-    if (e.shiftKey && key === 'w') return { type: 'close' }
+    if (key === 't') return { type: 'new' }
+    if (key === 'w') return { type: 'close' }
   }
   if (e.altKey && !e.ctrlKey && !e.shiftKey && /^[1-9]$/.test(key)) {
     return { type: 'go', index: Number(key) - 1 }

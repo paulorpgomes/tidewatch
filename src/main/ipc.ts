@@ -1,4 +1,5 @@
 import { app, BrowserWindow, clipboard, ipcMain } from 'electron'
+import { confirmClose } from './confirm-close'
 import { createDesktopNotifier } from './desktop-notifier'
 import { PtyManager } from './pty-manager'
 import { UsageService } from './usage-service'
@@ -36,6 +37,10 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
     manager.resize(id, cols, rows)
   )
   ipcMain.on('pty:title', (_e, id: string, title: string) => manager.setTitle(id, title))
+  ipcMain.handle('pty:confirmClose', (_e, id: string) => {
+    const win = getWindow()
+    return !win || confirmClose(win, 'Fechar este terminal?', manager.running(id))
+  })
   ipcMain.on('pty:kill', (_e, id: string) => manager.kill(id))
 
   ipcMain.handle('clipboard:read', () => clipboard.readText())
