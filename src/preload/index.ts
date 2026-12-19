@@ -1,6 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { homedir } from 'os'
-import { electronAPI } from '@electron-toolkit/preload'
 import type {
   CreateSessionRequest,
   SessionInfo,
@@ -8,8 +6,12 @@ import type {
   UsageSnapshot
 } from '../shared/types'
 
+// Sandboxed preloads can't import Node's `os`, so the main process passes this in.
+const HOME_ARG = '--tidewatch-home='
+const homeDir = process.argv.find((a) => a.startsWith(HOME_ARG))?.slice(HOME_ARG.length) ?? ''
+
 const api = {
-  homeDir: homedir(),
+  homeDir,
   statusLine: {
     get: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:get'),
     enable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:enable')
@@ -48,16 +50,4 @@ const api = {
 
 export type Api = typeof api
 
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI)
-    contextBridge.exposeInMainWorld('api', api)
-  } catch (error) {
-    console.error(error)
-  }
-} else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-ignore (define in dts)
-  window.api = api
-}
+contextBridge.exposeInMainWorld('api', api)
