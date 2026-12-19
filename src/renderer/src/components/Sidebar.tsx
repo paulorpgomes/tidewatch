@@ -60,20 +60,25 @@ export default function Sidebar({
                 <div className="title">{title}</div>
                 <div className="sub">{summary ?? folderName(s.info?.cwd, window.api.homeDir)}</div>
               </div>
-              {working && <span className="spinner" title="Rodando" />}
-              {!working && s.attention && s.id !== activeId && (
-                <span className="attention" title="Parou enquanto você estava em outra aba" />
-              )}
-              <button
-                className="close"
-                title="Fechar"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onClose(s.id)
-                }}
-              >
-                ✕
-              </button>
+              {/* Status and close button share one slot; hovering the row swaps them. */}
+              <span className="tail">
+                {working && <span className="spinner" title="Rodando" />}
+                {!working && s.attention && s.id !== activeId && (
+                  <span className="attention" title="Parou enquanto você estava em outra aba" />
+                )}
+                <button
+                  className="close"
+                  title="Fechar"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onClose(s.id)
+                  }}
+                >
+                  <svg viewBox="0 0 12 12" aria-hidden="true">
+                    <path d="M3 3l6 6M9 3l-6 6" />
+                  </svg>
+                </button>
+              </span>
             </div>
           )
         })}
