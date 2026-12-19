@@ -1,0 +1,76 @@
+:root {
+  --bg: #0d1117;
+  --bg-side: #11161d;
+  --bg-hover: #1a212b;
+  --bg-active: #232c3a;
+  --border: #222a35;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #5eead4;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.app { display: flex; height: 100%; }
+
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  background: var(--bg-side);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.sidebar-footer { padding: 8px; border-top: 1px solid var(--border); }
+
+.session {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid transparent;
+}
+.session:hover { background: var(--bg-hover); }
+.session.active { background: var(--bg-active); border-color: #33405280; }
+.session .icon {
+  width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center;
+  opacity: 0.6; transition: opacity 0.2s;
+}
+.session .icon img { width: 22px; height: 22px; display: block; }
+.session .icon .shell-glyph {
+  width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
+  background: #374151; color: var(--text); font: 700 11px monospace;
+}
+.session.active .icon, .session .icon.working { opacity: 1; }
+.session .icon.working { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.45; } }
+.session .summary { color: #c9d1d9; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session .meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.session .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session .sub { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session.exited .title { color: var(--muted); text-decoration: line-through; }
+.session .close {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 14px; padding: 2px 6px; border-radius: 4px; opacity: 0;
+}
+.session:hover .close, .session.active .close { opacity: 1; }
+.session .close:hover { background: #ffffff14; color: var(--text); }
+
+.btn {
+  width: 100%; padding: 8px; border-radius: 8px; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px dashed #333f4d;
+}
+.btn:hover { color: var(--text); border-color: var(--accent); }
+
+.main { flex: 1; min-width: 0; position: relative; }
+.term-wrap { position: absolute; inset: 0; padding: 8px 0 0 10px; }
+.term-wrap.hidden { visibility: hidden; pointer-events: none; }
+.term { width: 100%; height: 100%; }
+.empty { height: 100%; display: grid; place-items: center; color: var(--muted); }
