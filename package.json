@@ -1,6 +1,6 @@
 {
   "name": "tidewatch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Terminal manager for AI coding agents with Claude usage tracking",
   "main": "./out/main/index.js",
   "desktopName": "tidewatch.desktop",

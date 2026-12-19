@@ -38,3 +38,10 @@ export interface UsageSnapshot {
   /** When Claude Code last wrote the data (epoch ms). */
   updatedAt: number
 }
+
+/**
+ * Who owns Claude Code's statusLine, our source of usage data.
+ * active: Tidewatch. foreign: another app or the user. off: nobody.
+ * unavailable: Claude Code not found, or its settings.json is unreadable.
+ */
+export type StatusLineState = 'active' | 'foreign' | 'off' | 'unavailable'

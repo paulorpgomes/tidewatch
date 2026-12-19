@@ -1,10 +1,20 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { homedir } from 'os'
 import { electronAPI } from '@electron-toolkit/preload'
-import type { CreateSessionRequest, SessionInfo, UsageSnapshot } from '../shared/types'
+import type {
+  CreateSessionRequest,
+  SessionInfo,
+  StatusLineState,
+  UsageSnapshot
+} from '../shared/types'
 
 const api = {
   homeDir: homedir(),
+  statusLine: {
+    get: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:get'),
+    enable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:enable'),
+    disable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:disable')
+  },
   usage: {
     get: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:get'),
     refresh: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:refresh'),

@@ -1,24 +1,22 @@
-import { existsSync, readFileSync, statSync, watch, type FSWatcher } from 'fs'
-import { homedir } from 'os'
+import { existsSync, mkdirSync, readFileSync, statSync, watch, type FSWatcher } from 'fs'
 import { join } from 'path'
 import type { UsageSnapshot } from '../shared/types'
+import { TIDEWATCH_DIR } from './paths'
 import { mergeWindow, parseWindow, type WindowMergeState } from './usage-merge'
 
 // Written by scripts/tidewatch-statusline.sh every time Claude Code refreshes its statusLine.
-const DIR = join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'tidewatch')
 const FILE_NAME = 'statusline-input.json'
-const FILE = join(DIR, FILE_NAME)
+const FILE = join(TIDEWATCH_DIR, FILE_NAME)
 
 export function readUsage(): UsageSnapshot | null {
   try {
     if (!existsSync(FILE)) return null
     const json = JSON.parse(readFileSync(FILE, 'utf8'))
     const limits = json?.rate_limits
-    return {
-      fiveHour: parseWindow(limits?.five_hour),
-      sevenDay: parseWindow(limits?.seven_day),
-      updatedAt: statSync(FILE).mtimeMs
-    }
+    const fiveHour = parseWindow(limits?.five_hour)
+    const sevenDay = parseWindow(limits?.seven_day)
+    if (!fiveHour && !sevenDay) return null
+    return { fiveHour, sevenDay, updatedAt: statSync(FILE).mtimeMs }
   } catch {
     // Half-written or malformed file: keep showing the last good value.
     return null
@@ -35,14 +33,15 @@ export class UsageService {
   constructor(private onChange: (u: UsageSnapshot) => void) {
     this.ingest(readUsage())
     try {
+      mkdirSync(TIDEWATCH_DIR, { recursive: true, mode: 0o700 })
       // Watch the directory: the wrapper replaces the file atomically (mv), which breaks file watches.
-      this.watcher = watch(DIR, (_evt, name) => {
+      this.watcher = watch(TIDEWATCH_DIR, (_evt, name) => {
         if (name !== FILE_NAME) return
         clearTimeout(this.debounce)
         this.debounce = setTimeout(() => this.refresh(), 150)
       })
     } catch {
-      /* directory doesn't exist yet; manual refresh still works */
+      /* can't watch; manual refresh still works */
     }
   }
 
