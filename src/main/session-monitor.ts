@@ -82,7 +82,7 @@ const modelCache = new Map<string, { mtime: number; model?: string }>()
 
 /** Reads the most recent assistant model from Claude Code's local session logs for this cwd. */
 export function claudeModelFor(cwd: string): string | undefined {
-  const dir = join(homedir(), '.claude', 'projects', cwd.replace(/[/.]/g, '-'))
+  const dir = join(homedir(), '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
   const files = safe(() => readdirSync(dir).filter((f) => f.endsWith('.jsonl')))
   if (!files?.length) return undefined
 
