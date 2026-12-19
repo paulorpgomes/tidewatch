@@ -1,12 +1,7 @@
 import { BrowserWindow, ipcMain } from 'electron'
 import { PtyManager } from './pty-manager'
 import { UsageService } from './usage-service'
-import {
-  autoSetupStatusLine,
-  disableStatusLine,
-  enableStatusLine,
-  getStatusLineState
-} from './statusline-install'
+import { autoSetupStatusLine, enableStatusLine, getStatusLineState } from './statusline-install'
 import type { CreateSessionRequest } from '../shared/types'
 
 export function registerIpc(getWindow: () => BrowserWindow | null): {
@@ -34,11 +29,9 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   autoSetupStatusLine()
   ipcMain.handle('statusline:get', () => getStatusLineState())
   ipcMain.handle('statusline:enable', () => enableStatusLine())
-  ipcMain.handle('statusline:disable', () => disableStatusLine())
 
   const usage = new UsageService((u) => send('usage:update', u))
   ipcMain.handle('usage:get', () => usage.get())
-  ipcMain.handle('usage:refresh', () => usage.refresh())
 
   return { ptys: manager, usage }
 }

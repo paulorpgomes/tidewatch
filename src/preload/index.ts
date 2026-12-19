@@ -12,12 +12,10 @@ const api = {
   homeDir: homedir(),
   statusLine: {
     get: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:get'),
-    enable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:enable'),
-    disable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:disable')
+    enable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:enable')
   },
   usage: {
     get: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:get'),
-    refresh: (): Promise<UsageSnapshot | null> => ipcRenderer.invoke('usage:refresh'),
     onUpdate: (cb: (u: UsageSnapshot) => void): (() => void) => {
       const h = (_: unknown, u: UsageSnapshot): void => cb(u)
       ipcRenderer.on('usage:update', h)

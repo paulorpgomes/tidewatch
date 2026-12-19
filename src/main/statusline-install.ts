@@ -101,19 +101,6 @@ export function enableStatusLine(): StatusLineState {
   return getStatusLineState()
 }
 
-/** Puts back whatever was configured before. Leaves the file alone if it is no longer ours. */
-export function disableStatusLine(): StatusLineState {
-  const settings = readSettings()
-  if (stateOf(settings) === 'active') {
-    const next = { ...settings }
-    if (existsSync(ORIGINAL_JSON)) next.statusLine = JSON.parse(readFileSync(ORIGINAL_JSON, 'utf8'))
-    else delete next.statusLine
-    writeFileSync(MARKER, '')
-    writeSettings(next)
-  }
-  return getStatusLineState()
-}
-
 /**
  * Startup: set up usage tracking when the slot is free. Another app's statusLine is only
  * wrapped when the user asks for it, and one the user removed stays removed.
