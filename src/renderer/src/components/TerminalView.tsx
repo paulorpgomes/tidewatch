@@ -39,6 +39,17 @@ export default function TerminalView({ ptyId, active, onTitle }: Props): React.J
     const offExit = window.api.pty.onExit((id, code) => {
       if (id === ptyId) term.write(`\r\n\x1b[90m[process exited with code ${code}]\x1b[0m\r\n`)
     })
+    window.api.pty.attach(ptyId)
+    term.attachCustomKeyEventHandler((e) => {
+      const key = e.key.toLowerCase()
+      if (!e.ctrlKey || !e.shiftKey || e.altKey || (key !== 'c' && key !== 'v')) return true
+      e.preventDefault()
+      if (e.type === 'keydown') {
+        if (key === 'v') window.api.clipboard.read().then((text) => term.paste(text))
+        else if (term.hasSelection()) window.api.clipboard.write(term.getSelection())
+      }
+      return false
+    })
     // Agents like Claude Code set the terminal title to a short description of the current task.
     const title = term.onTitleChange((t) => onTitleRef.current(ptyId, t))
     const input = term.onData((d) => window.api.pty.write(ptyId, d))

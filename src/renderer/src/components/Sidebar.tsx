@@ -85,7 +85,7 @@ export default function Sidebar({
       </div>
       <div className="sidebar-footer">
         <UsageFooter />
-        <button className="btn" onClick={onNew}>
+        <button className="btn" onClick={onNew} title="Ctrl+Shift+T">
           + Novo terminal
         </button>
       </div>

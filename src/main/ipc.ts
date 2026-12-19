@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, BrowserWindow, clipboard, ipcMain } from 'electron'
 import { createDesktopNotifier } from './desktop-notifier'
 import { PtyManager } from './pty-manager'
 import { UsageService } from './usage-service'
@@ -30,12 +30,16 @@ export function registerIpc(getWindow: () => BrowserWindow | null): {
   })
 
   ipcMain.handle('pty:create', (_e, req: CreateSessionRequest) => manager.create(req))
+  ipcMain.on('pty:attach', (_e, id: string) => manager.attach(id))
   ipcMain.on('pty:write', (_e, id: string, data: string) => manager.write(id, data))
   ipcMain.on('pty:resize', (_e, id: string, cols: number, rows: number) =>
     manager.resize(id, cols, rows)
   )
   ipcMain.on('pty:title', (_e, id: string, title: string) => manager.setTitle(id, title))
   ipcMain.on('pty:kill', (_e, id: string) => manager.kill(id))
+
+  ipcMain.handle('clipboard:read', () => clipboard.readText())
+  ipcMain.on('clipboard:write', (_e, text: string) => clipboard.writeText(text))
 
   autoSetupStatusLine()
   ipcMain.handle('statusline:get', () => getStatusLineState())

@@ -12,6 +12,10 @@ const homeDir = process.argv.find((a) => a.startsWith(HOME_ARG))?.slice(HOME_ARG
 
 const api = {
   homeDir,
+  clipboard: {
+    read: (): Promise<string> => ipcRenderer.invoke('clipboard:read'),
+    write: (text: string): void => ipcRenderer.send('clipboard:write', text)
+  },
   statusLine: {
     get: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:get'),
     enable: (): Promise<StatusLineState> => ipcRenderer.invoke('statusline:enable')
@@ -26,6 +30,7 @@ const api = {
   },
   pty: {
     create: (req: CreateSessionRequest): Promise<string> => ipcRenderer.invoke('pty:create', req),
+    attach: (id: string): void => ipcRenderer.send('pty:attach', id),
     write: (id: string, data: string): void => ipcRenderer.send('pty:write', id, data),
     resize: (id: string, cols: number, rows: number): void =>
       ipcRenderer.send('pty:resize', id, cols, rows),

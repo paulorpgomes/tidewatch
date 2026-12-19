@@ -57,6 +57,10 @@ function detectAgent(pid: number): AgentKind {
   return 'shell'
 }
 
+/** Short name of a running program, e.g. "vim". */
+export const processName = (pid: number): string | undefined =>
+  safe(() => readFileSync(`/proc/${pid}/comm`, 'utf8').trim())
+
 export function snapshot(shellPid: number): ProcSnapshot {
   const fgPid = foregroundPid(shellPid)
   const agent = fgPid && fgPid !== shellPid ? detectAgent(fgPid) : 'shell'

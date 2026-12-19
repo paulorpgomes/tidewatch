@@ -1,7 +1,8 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell, BrowserWindow, Menu, powerMonitor } from 'electron'
 import { homedir } from 'os'
 import { join } from 'path'
-import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { electronApp, is } from '@electron-toolkit/utils'
+import { folderName } from '../shared/session-label'
 import icon from '../../resources/icon.png?asset'
 import { registerIpc } from './ipc'
 import type { PtyManager } from './pty-manager'
@@ -32,6 +33,20 @@ function createWindow(): void {
     mainWindow?.show()
   })
 
+  let asking = false
+  mainWindow.on('close', async (event) => {
+    const win = mainWindow
+    if (closeAllowed || !win) return
+    event.preventDefault()
+    if (asking) return
+    asking = true
+    closeAllowed = await confirmClose(win).finally(() => (asking = false))
+    if (closeAllowed) win.close()
+  })
+
+  // A reloaded page starts over with its own terminals.
+  mainWindow.webContents.on('did-navigate', () => ptyManager?.killAll())
+
   mainWindow.on('closed', () => {
     mainWindow = null
   })
@@ -40,6 +55,12 @@ function createWindow(): void {
     shell.openExternal(details.url)
     return { action: 'deny' }
   })
+
+  if (is.dev) {
+    mainWindow.webContents.on('before-input-event', (_e, { type, key }) => {
+      if (type === 'keyDown' && key === 'F12') mainWindow?.webContents.toggleDevTools()
+    })
+  }
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
@@ -50,46 +71,51 @@ function createWindow(): void {
   }
 }
 
-// This method will be called when Electron has finished
-// initialization and is ready to create browser windows.
-// Some APIs can only be used after this event occurs.
+/** Resolves to true when nothing is running or the user agrees to lose it. */
+async function confirmClose(win: BrowserWindow): Promise<boolean> {
+  const running = ptyManager?.running() ?? []
+  if (!running.length) return true
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    message: 'Fechar o Tidewatch?',
+    detail: `Ainda em execução, e será encerrado:\n${running
+      .map(({ name, cwd }) => `• ${name} em ${folderName(cwd, homedir())}`)
+      .join('\n')}`,
+    buttons: ['Cancelar', 'Fechar'],
+    defaultId: 0,
+    cancelId: 0
+  })
+  return response === 1
+}
+
+/** Set once closing was confirmed, or when the system is shutting us down. */
+let closeAllowed = false
+
 app.whenReady().then(() => {
-  // Set app user model id for windows
   electronApp.setAppUserModelId('dev.tidewatch.app')
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
-  })
+  // The default menu, even when hidden, claims shell keys: Ctrl+W, Ctrl+Q, Ctrl+Z, Ctrl+R...
+  Menu.setApplicationMenu(null)
 
   const services = registerIpc(() => mainWindow)
   ptyManager = services.ptys
   usageService = services.usage
 
-  createWindow()
-
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
-  })
-})
-
-// Quit when all windows are closed, except on macOS. There, it's common
-// for applications and their menu bar to stay active until the user quits
-// explicitly with Cmd + Q.
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  // Don't hold up a shutdown with a question.
+  const quitNow = (): void => {
+    closeAllowed = true
     app.quit()
   }
+  powerMonitor.on('shutdown', quitNow)
+  process.on('SIGTERM', quitNow)
+
+  createWindow()
 })
 
-app.on('before-quit', () => {
-  ptyManager?.killAll()
+app.on('window-all-closed', () => app.quit())
+
+// Not before-quit: the user can still cancel then, and open tabs must be saved first.
+app.on('will-quit', () => {
+  ptyManager?.dispose()
   usageService?.close()
 })
-
-// In this file you can include the rest of your app's specific main process
-// code. You can also put them in separate files and require them here.

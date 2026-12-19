@@ -2,9 +2,9 @@ import { spawn, type IPty } from 'node-pty'
 import { statSync } from 'fs'
 import { homedir } from 'os'
 import { randomUUID } from 'crypto'
-import type { CreateSessionRequest, SessionInfo } from '../shared/types'
+import { AGENT_LABELS, type CreateSessionRequest, type SessionInfo } from '../shared/types'
 import { ActivityTracker, type Stopped } from './activity-tracker'
-import { claudeModelFor, snapshot } from './session-monitor'
+import { claudeModelFor, processName, snapshot } from './session-monitor'
 
 interface Callbacks {
   onData: (id: string, data: string) => void
@@ -19,6 +19,8 @@ interface Entry {
   lastDataAt: number
   lastInfo?: string
   title?: string
+  /** Output printed before the terminal view was ready; undefined once it is. */
+  pending?: string
 }
 
 /** An agent counts as "working" if it printed something in the last few ms. */
@@ -81,10 +83,11 @@ export class PtyManager {
       >
     })
 
-    const entry: Entry = { pty, lastDataAt: Date.now() }
+    const entry: Entry = { pty, lastDataAt: Date.now(), pending: '' }
     pty.onData((d) => {
       entry.lastDataAt = Date.now()
-      this.cb.onData(id, d)
+      if (entry.pending === undefined) this.cb.onData(id, d)
+      else entry.pending += d
     })
     pty.onExit(({ exitCode }) => {
       this.ptys.delete(id)
@@ -93,6 +96,24 @@ export class PtyManager {
     })
     this.ptys.set(id, entry)
     return id
+  }
+
+  /** The terminal view is listening: hand over what it missed and stream from now on. */
+  attach(id: string): void {
+    const entry = this.ptys.get(id)
+    if (entry?.pending === undefined) return
+    const missed = entry.pending
+    entry.pending = undefined
+    if (missed) this.cb.onData(id, missed)
+  }
+
+  /** Programs running in the terminals, which closing the app would kill. */
+  running(): { name: string; cwd?: string }[] {
+    return [...this.ptys.values()].flatMap(({ pty }) => {
+      const { fgPid, agent, cwd } = snapshot(pty.pid)
+      if (fgPid === null || fgPid === pty.pid) return []
+      return [{ name: agent === 'shell' ? (processName(fgPid) ?? '?') : AGENT_LABELS[agent], cwd }]
+    })
   }
 
   write(id: string, data: string): void {
@@ -120,8 +141,12 @@ export class PtyManager {
     this.activity.forget(id)
   }
 
-  killAll(): void {
+  dispose(): void {
     clearInterval(this.timer)
+    this.killAll()
+  }
+
+  killAll(): void {
     for (const id of [...this.ptys.keys()]) this.kill(id)
   }
 }

@@ -24,6 +24,10 @@ afterEach(async ({ task }) => {
     const page = app?.windows()[0]
     console.log(`Screen when "${task.name}" failed:\n${await page?.locator('body').innerText()}`)
   }
+  // Close without the "still running" question.
+  await app?.evaluate(({ dialog }) => {
+    dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false })
+  })
   await app?.close()
   app = undefined
   rmSync(home, { recursive: true, force: true, maxRetries: 5 })
@@ -51,6 +55,7 @@ async function launch(): Promise<Page> {
   })
   const page = await app.firstWindow()
   page.setDefaultTimeout(15_000)
+  await page.locator('.sidebar').waitFor() // keys pressed before this are lost
   return page
 }
 
@@ -62,6 +67,122 @@ async function openTerminal(page: Page): Promise<(command: string) => Promise<vo
     await page.keyboard.press('Enter')
   }
 }
+
+/** Sends a key the way a keyboard does, through Electron's own handlers and menus. */
+const press = (keyCode: string, ...modifiers: ('control' | 'shift' | 'alt')[]): Promise<void> =>
+  app!.evaluate(
+    ({ BrowserWindow }, { keyCode, modifiers }) => {
+      const { webContents } = BrowserWindow.getAllWindows()[0]
+      webContents.sendInputEvent({ type: 'keyDown', keyCode, modifiers })
+      webContents.sendInputEvent({ type: 'keyUp', keyCode, modifiers })
+    },
+    { keyCode, modifiers }
+  )
+
+const terminalWith = (page: Page, hasText: string): Promise<void> =>
+  page.locator('.term-wrap:not(.hidden) .xterm-rows', { hasText }).waitFor()
+
+it('leaves shell keys to the shell', async () => {
+  const page = await launch()
+  expect(await app!.evaluate(({ Menu }) => Menu.getApplicationMenu())).toBeNull()
+  await openTerminal(page)
+  await page.keyboard.type('echo apaga-isto')
+  await terminalWith(page, 'apaga-isto')
+  await press('W', 'control')
+  await expect.poll(() => page.locator('.xterm-rows').innerText()).not.toContain('apaga-isto')
+  await press('R', 'control')
+  await terminalWith(page, 'reverse-i-search')
+})
+
+it('copies and pastes with Ctrl+Shift+C and Ctrl+Shift+V', async () => {
+  const page = await launch()
+  await openTerminal(page)
+  const clipboard = (): Promise<string> => app!.evaluate(({ clipboard }) => clipboard.readText())
+  await app!.evaluate(({ clipboard }) => clipboard.writeText('echo um-dois'))
+  await press('V', 'control', 'shift')
+  await terminalWith(page, 'um-dois')
+  // Pasted once, not by us and the browser both.
+  expect((await page.locator('.xterm-rows').innerText()).match(/um-dois/g)).toHaveLength(1)
+
+  await app!.evaluate(({ clipboard }) => clipboard.writeText('antigo'))
+  await page.locator('.xterm-screen').click({ clickCount: 3, position: { x: 30, y: 8 } })
+  await press('C', 'control', 'shift')
+  await expect.poll(clipboard).toContain('echo um-dois')
+})
+
+it('switches tabs from the keyboard', async () => {
+  const page = await launch()
+  const active = (index: number): Promise<void> =>
+    page.locator(`.session:nth-child(${index + 1}).active`).waitFor()
+  for (const i of [0, 1, 2]) {
+    await press('T', 'control', 'shift')
+    await active(i)
+  }
+  await press('Tab', 'control')
+  await active(0)
+  await press('Tab', 'control', 'shift')
+  await active(2)
+  await press('2', 'alt')
+  await active(1)
+  await press('W', 'control', 'shift')
+  await active(0)
+  expect(await page.locator('.session').count()).toBe(2)
+})
+
+it('reopens tabs in their folders', async () => {
+  mkdirSync(join(home, 'api'))
+  mkdirSync(join(home, 'web'))
+  let page = await launch()
+  for (const [i, folder] of ['api', 'web'].entries()) {
+    await press('T', 'control', 'shift')
+    await page.locator(`.session:nth-child(${i + 1}).active`).waitFor()
+    await terminalWith(page, '$')
+    await page.keyboard.type(`cd ~/${folder}`)
+    await page.keyboard.press('Enter')
+    await page.locator('.session.active .sub', { hasText: folder }).waitFor()
+  }
+  await press('1', 'alt')
+  await page.locator('.session.active .sub', { hasText: 'api' }).waitFor()
+  await app!.close()
+
+  page = await launch()
+  await page.locator('.session').nth(1).waitFor()
+  await expect.poll(() => page.locator('.session .sub').allInnerTexts()).toEqual(['api', 'web'])
+  await page.locator('.session.active .sub', { hasText: 'api' }).waitFor()
+  await terminalWith(page, '$')
+  await page.keyboard.type('pwd')
+  await page.keyboard.press('Enter')
+  await terminalWith(page, join(home, 'api'))
+})
+
+it('asks before closing only while something is running', async () => {
+  const page = await launch()
+  await app!.evaluate(({ dialog }) => {
+    const asked: string[] = []
+    Object.assign(globalThis, { asked })
+    dialog.showMessageBox = (async (_: unknown, options: Electron.MessageBoxOptions) => {
+      asked.push(options.detail ?? '')
+      return { response: 0, checkboxChecked: false }
+    }) as unknown as typeof dialog.showMessageBox
+  })
+  const asked = (): Promise<string[]> =>
+    app!.evaluate((_, key) => globalThis[key] as string[], 'asked' as keyof typeof globalThis)
+  const closeWindow = (): Promise<void> =>
+    app!.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())
+
+  const run = await openTerminal(page)
+  await run('sleep 1000')
+  await page.locator('.session .spinner').waitFor()
+  await closeWindow()
+  await expect.poll(asked).toEqual([expect.stringContaining('• sleep em ~')])
+  await page.keyboard.press('Control+c')
+  await page.locator('.session .spinner').waitFor({ state: 'detached' })
+
+  const closed = app!.waitForEvent('close')
+  await closeWindow().catch(() => {}) // the app may be gone before it answers
+  await closed
+  app = undefined
+})
 
 it('runs commands in a terminal and follows its folder', async () => {
   const page = await launch()

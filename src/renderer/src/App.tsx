@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SessionInfo } from '../../shared/types'
+import { loadTabs, saveTabs } from './lib/saved-tabs'
+import { matchShortcut } from './lib/shortcuts'
 import Sidebar from './components/Sidebar'
 import Resizer from './components/Resizer'
 import TerminalView from './components/TerminalView'
@@ -7,6 +9,8 @@ import TerminalView from './components/TerminalView'
 export interface Session {
   id: string
   exited: boolean
+  /** Folder it was opened in, until the first report of the current one arrives. */
+  startFolder?: string
   info?: SessionInfo
   /** Raw terminal title (OSC 0/2) last set by the program running in the pty. */
   title?: string
@@ -77,6 +81,39 @@ function App(): React.JSX.Element {
     setSessions((list) => list.map((s) => (s.id === id ? { ...s, title } : s)))
   }, [])
 
+  const [restored, setRestored] = useState(false)
+  const restoring = useRef(false)
+  useEffect(() => {
+    if (restoring.current) return
+    restoring.current = true
+    const { folders, active } = loadTabs()
+    Promise.all(
+      folders.map(async (cwd) => ({
+        id: await window.api.pty.create({ cwd, cols: 100, rows: 30 }),
+        exited: false,
+        startFolder: cwd
+      }))
+    )
+      .then((tabs) => {
+        setSessions((list) => [...tabs, ...list])
+        setActiveId((cur) => cur ?? tabs[active]?.id ?? null)
+      })
+      .catch((err) => console.error('could not reopen tabs:', err))
+      .finally(() => setRestored(true))
+  }, [])
+
+  useEffect(() => {
+    if (!restored) return
+    const open = sessions.filter((s) => !s.exited)
+    saveTabs({
+      folders: open.map((s) => s.info?.cwd ?? s.startFolder ?? ''),
+      active: Math.max(
+        0,
+        open.findIndex((s) => s.id === activeId)
+      )
+    })
+  }, [restored, sessions, activeId])
+
   const create = useCallback(async () => {
     // Initial size is a guess; the terminal view fits and resizes the pty right after mount.
     const id = await window.api.pty.create({ cols: 100, rows: 30 })
@@ -93,6 +130,29 @@ function App(): React.JSX.Element {
       return next
     })
   }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const shortcut = matchShortcut(e)
+      if (!shortcut) return
+      // Capture phase: keep the key from also reaching the terminal.
+      e.preventDefault()
+      e.stopPropagation()
+      if (shortcut.type === 'new') create()
+      else if (shortcut.type === 'close') {
+        if (activeId) close(activeId)
+      } else if (sessions.length) {
+        const current = sessions.findIndex((s) => s.id === activeId)
+        const index =
+          shortcut.type === 'go'
+            ? shortcut.index
+            : (current + shortcut.step + sessions.length) % sessions.length
+        if (sessions[index]) select(sessions[index].id)
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [sessions, activeId, create, close, select])
 
   return (
     <div className="app">
