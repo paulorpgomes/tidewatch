@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { SessionInfo } from '../../shared/types'
 import Sidebar from './components/Sidebar'
+import Resizer from './components/Resizer'
 import TerminalView from './components/TerminalView'
 
 export interface Session {
@@ -11,7 +12,23 @@ export interface Session {
   title?: string
 }
 
+const SIDEBAR_KEY = 'tidewatch.sidebarWidth'
+const SIDEBAR_DEFAULT = 260
+const SIDEBAR_MIN = 180
+const SIDEBAR_MAX = 520
+
+function loadSidebarWidth(): number {
+  const n = Number(localStorage.getItem(SIDEBAR_KEY))
+  return Number.isFinite(n) && n >= SIDEBAR_MIN && n <= SIDEBAR_MAX ? n : SIDEBAR_DEFAULT
+}
+
 function App(): React.JSX.Element {
+  const [sidebarWidth, setSidebarWidth] = useState(loadSidebarWidth)
+
+  useEffect(() => {
+    localStorage.setItem(SIDEBAR_KEY, String(sidebarWidth))
+  }, [sidebarWidth])
+
   const [sessions, setSessions] = useState<Session[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
 
@@ -55,11 +72,19 @@ function App(): React.JSX.Element {
   return (
     <div className="app">
       <Sidebar
+        width={sidebarWidth}
         sessions={sessions}
         activeId={activeId}
         onSelect={setActiveId}
         onClose={close}
         onNew={create}
+      />
+      <Resizer
+        width={sidebarWidth}
+        min={SIDEBAR_MIN}
+        max={SIDEBAR_MAX}
+        defaultWidth={SIDEBAR_DEFAULT}
+        onChange={setSidebarWidth}
       />
       <main className="main">
         {sessions.length === 0 && (

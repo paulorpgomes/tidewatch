@@ -7,6 +7,7 @@ import opencodeIcon from '../assets/agents/opencode.svg'
 import grokIcon from '../assets/agents/grok.svg'
 
 interface Props {
+  width: number
   sessions: Session[]
   activeId: string | null
   onSelect: (id: string) => void
@@ -38,12 +39,8 @@ function taskSummary(agent: AgentKind, rawTitle?: string): string | undefined {
   return clean && !generic.includes(clean.toLowerCase()) ? clean : undefined
 }
 
-function statusText(s: Session): string {
-  if (s.exited) return 'encerrado'
-  return s.info?.status === 'working' ? 'rodando…' : 'ocioso'
-}
-
 export default function Sidebar({
+  width,
   sessions,
   activeId,
   onSelect,
@@ -51,7 +48,7 @@ export default function Sidebar({
   onNew
 }: Props): React.JSX.Element {
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={{ width }}>
       <div className="sidebar-list">
         {sessions.map((s) => {
           const agent = s.info?.agent ?? 'shell'
@@ -65,7 +62,7 @@ export default function Sidebar({
               onClick={() => onSelect(s.id)}
               title={s.info?.cwd}
             >
-              <span className={`icon${working ? ' working' : ''}`}>
+              <span className="icon">
                 {agent === 'shell' ? (
                   <span className="shell-glyph">&gt;_</span>
                 ) : (
@@ -74,11 +71,9 @@ export default function Sidebar({
               </span>
               <div className="meta">
                 <div className="title">{title}</div>
-                {summary && <div className="summary">{summary}</div>}
-                <div className="sub">
-                  {folderName(s.info?.cwd)} · {statusText(s)}
-                </div>
+                <div className="sub">{summary ?? folderName(s.info?.cwd)}</div>
               </div>
+              {working && <span className="spinner" title="Rodando" />}
               <button
                 className="close"
                 title="Fechar"
