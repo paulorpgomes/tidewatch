@@ -1,10 +1,11 @@
 {
   "name": "tidewatch",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Terminal manager for AI coding agents with Claude usage tracking",
   "main": "./out/main/index.js",
   "desktopName": "tidewatch.desktop",
   "author": "Paulo Ricardo <paulorpgomes@users.noreply.github.com>",
+  "license": "MIT",
   "homepage": "https://github.com/paulorpgomes/tidewatch",
   "scripts": {
     "format": "prettier --write .",
