@@ -21,11 +21,12 @@ export default function TerminalView({ ptyId, active, onTitle }: Props): React.J
 
   useEffect(() => {
     const term = new Terminal({
-      fontFamily: '"JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace',
+      fontFamily:
+        '"JetBrains Mono", "Ubuntu Sans Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace',
       fontSize: 13,
       cursorBlink: true,
       scrollback: 10000,
-      theme: { background: '#0d1117', foreground: '#e6edf3' }
+      theme: { background: '#000000', foreground: '#f2f2f2' }
     })
     const fit = new FitAddon()
     term.loadAddon(fit)

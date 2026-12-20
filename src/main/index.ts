@@ -17,7 +17,7 @@ function createWindow(): void {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 780,
-    backgroundColor: '#0d1117',
+    backgroundColor: '#000000',
     title: 'Tidewatch',
     show: false,
     autoHideMenuBar: true,

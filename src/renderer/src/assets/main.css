@@ -1,13 +1,13 @@
 :root {
   color-scheme: dark;
-  --bg: #0d1117;
-  --bg-side: #11161d;
-  --bg-hover: #1a212b;
-  --bg-active: #232c3a;
-  --border: #222a35;
-  --text: #e6edf3;
-  --muted: #8b949e;
-  --accent: #5eead4;
+  --bg: #000;
+  --bg-side: #07080b;
+  --bg-hover: #0e1117;
+  --bg-active: #101c30;
+  --border: #191b20;
+  --text: #f2f2f2;
+  --muted: #8b8f98;
+  --accent: #5b9dff;
 }
 
 * { box-sizing: border-box; }
@@ -15,7 +15,7 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  font-family: 'Ubuntu Sans', system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
   font-size: 13px;
   overflow: hidden;
 }
@@ -34,17 +34,16 @@ body {
 .sidebar-list::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background-clip: content-box; background-color: var(--thumb); }
 /* Through a variable: Chromium doesn't repaint the thumb for `.sidebar-list:hover::-webkit-scrollbar-thumb`. */
 .sidebar-list { --thumb: transparent; }
-.sidebar-list:hover { --thumb: #3a4452; }
-.sidebar-list::-webkit-scrollbar-thumb:hover, .sidebar-list::-webkit-scrollbar-thumb:active { background-color: #566273; }
-.sidebar-footer { padding: 8px; border-top: 1px solid var(--border); }
+.sidebar-list:hover { --thumb: #2c2f36; }
+.sidebar-list::-webkit-scrollbar-thumb:hover, .sidebar-list::-webkit-scrollbar-thumb:active { background-color: #4a4e57; }
+.sidebar-footer { padding: 10px 8px 8px; border-top: 1px solid var(--border); }
 
 .session {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-radius: 8px; cursor: pointer;
-  border: 1px solid transparent;
+  padding: 8px 10px; border-radius: 7px; cursor: pointer;
 }
 .session:hover { background: var(--bg-hover); }
-.session.active { background: var(--bg-active); border-color: #33405280; }
+.session.active { background: var(--bg-active); }
 .session .icon {
   width: 24px; height: 24px; flex-shrink: 0; display: grid; place-items: center;
   opacity: 0.6; transition: opacity 0.2s;
@@ -52,7 +51,7 @@ body {
 .session .icon img { width: 22px; height: 22px; display: block; }
 .session .icon .shell-glyph {
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-  background: #374151; color: var(--text); font: 700 11px monospace;
+  background: #22252c; color: var(--text); font: 700 11px monospace;
 }
 .session.active .icon { opacity: 1; }
 .spinner {
@@ -89,9 +88,9 @@ body.resizing * { cursor: col-resize !important; }
 
 .btn {
   width: 100%; padding: 8px; border-radius: 8px; cursor: pointer;
-  background: transparent; color: var(--muted); border: 1px dashed #333f4d; font: inherit;
+  background: #ffffff0f; color: var(--text); border: none; font: inherit;
 }
-.btn:hover { color: var(--text); border-color: var(--accent); }
+.btn:hover { background: #ffffff1c; }
 
 .main { flex: 1; min-width: 0; position: relative; }
 .term-wrap { position: absolute; inset: 0; padding: 8px 0 0 10px; }
@@ -101,7 +100,7 @@ body.resizing * { cursor: col-resize !important; }
 
 /* ---- usage (sidebar footer) ---- */
 .sidebar-footer { display: flex; flex-direction: column; gap: 12px; }
-.usage { padding: 0 4px; font-size: 12px; }
+.usage { padding: 0 8px; font-size: 12px; }
 .usage p { margin: 0; }
 .usage-head {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 0;
@@ -116,8 +115,8 @@ body.resizing * { cursor: col-resize !important; }
 .meter-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 5px; white-space: nowrap; }
 .meter-reset { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-size: 11px; }
 .meter-pct { color: var(--text); font-variant-numeric: tabular-nums; }
-.bar { height: 4px; border-radius: 2px; background: #2a323d; overflow: hidden; }
-.fill { height: 100%; border-radius: 2px; background: #9aa7b5; transition: width 0.4s; }
+.bar { height: 3px; border-radius: 2px; background: #1d2026; overflow: hidden; }
+.fill { height: 100%; border-radius: 2px; background: var(--text); transition: width 0.4s; }
 .fill.over { background: #e5806f; }
 .usage-hint { padding-top: 10px; line-height: 1.4; }
 .usage-hint.over, .usage-error { color: #f0998a; }
@@ -125,6 +124,6 @@ body.resizing * { cursor: col-resize !important; }
 .usage-note { color: var(--muted); line-height: 1.4; padding-top: 4px; }
 .setup-btn {
   display: block; margin-top: 8px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
-  background: var(--bg-active); color: var(--text); border: 1px solid #333f4d; font: inherit;
+  background: #ffffff14; color: var(--text); border: 1px solid transparent; font: inherit;
 }
 .setup-btn:hover { border-color: var(--muted); }
